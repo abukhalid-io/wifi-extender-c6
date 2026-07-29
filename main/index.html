@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>WiFi Extender</title>
+<style>
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --bg:#f1f5f9; --card:#ffffff;
+    --text:#0f172a; --muted:#64748b; --green:#16a34a; --red:#dc2626; --border:#e2e8f0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); padding:16px; min-height:100vh;
+  }
+  .wrap{max-width:440px; margin:0 auto;}
+  .header{text-align:center; margin:12px 0 20px;}
+  .header h1{font-size:20px; margin:0 0 4px;}
+  .header p{color:var(--muted); font-size:13px; margin:0;}
+  .card{
+    background:var(--card); border-radius:16px; padding:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px;
+  }
+  .card h2{font-size:15px; margin:0 0 14px; display:flex; align-items:center; gap:8px;}
+  label{display:block; font-size:13px; font-weight:600; margin:12px 0 6px; color:var(--muted);}
+  input[type=text], input[type=password]{
+    width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:10px;
+    font-size:15px; background:#f8fafc;
+  }
+  input:focus{outline:2px solid var(--blue); outline-offset:0;}
+  .pw-wrap{position:relative;}
+  .pw-wrap button{
+    position:absolute; right:6px; top:6px; bottom:6px; border:none; background:transparent;
+    color:var(--blue); font-size:12px; font-weight:600; padding:0 8px; cursor:pointer;
+  }
+  .btn{
+    display:block; width:100%; padding:12px; border:none; border-radius:10px;
+    font-size:15px; font-weight:600; cursor:pointer; margin-top:16px;
+  }
+  .btn-primary{background:var(--blue); color:#fff;}
+  .btn-primary:active{background:var(--blue-dark);}
+  .btn-secondary{background:#eef2ff; color:var(--blue);}
+  .btn-danger{background:#fef2f2; color:var(--red);}
+  .btn:disabled{opacity:.6;}
+  .row{display:flex; justify-content:space-between; align-items:center; padding:8px 0; font-size:14px; border-bottom:1px solid var(--border);}
+  .row:last-child{border-bottom:none;}
+  .row .k{color:var(--muted);}
+  .row .v{font-weight:600; text-align:right;}
+  .badge{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:3px 9px; border-radius:20px;}
+  .badge.ok{background:#dcfce7; color:var(--green);}
+  .badge.bad{background:#fee2e2; color:var(--red);}
+  .dot{width:7px; height:7px; border-radius:50%; background:currentColor;}
+  .net-list{max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-top:8px;}
+  .net-item{display:flex; justify-content:space-between; padding:10px 12px; font-size:14px; cursor:pointer; border-bottom:1px solid var(--border);}
+  .net-item:last-child{border-bottom:none;}
+  .net-item:active{background:#f1f5f9;}
+  .net-item .sig{color:var(--muted); font-size:12px;}
+  .msg{font-size:13px; padding:10px 12px; border-radius:10px; margin-top:12px; display:none;}
+  .msg.show{display:block;}
+  .msg.info{background:#eff6ff; color:var(--blue-dark);}
+  .msg.error{background:#fef2f2; color:var(--red);}
+  .msg.success{background:#dcfce7; color:#166534;}
+  .hint{font-size:12px; color:var(--muted); margin-top:4px;}
+  .link-btn{background:none; border:none; color:var(--blue); font-size:13px; font-weight:600; cursor:pointer; padding:6px 0;}
+  .hidden{display:none !important;}
+  .spinner{display:inline-block; width:14px; height:14px; border:2px solid #cbd5e1; border-top-color:var(--blue); border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>📶 WiFi Extender</h1>
+    <p>Pengaturan lewat HP kamu</p>
+  </div>
+
+  <div id="loading" class="card"><span class="spinner"></span>Memuat status perangkat...</div>
+
+  <!-- ===== DASHBOARD (shown when already configured) ===== -->
+  <div id="dashboard" class="card hidden">
+    <h2>Status Koneksi</h2>
+    <div class="row"><span class="k">WiFi rumah</span><span class="v" id="d-sta-ssid">-</span></div>
+    <div class="row"><span class="k">Status</span><span class="v"><span id="d-sta-badge" class="badge bad"><span class="dot"></span>Terputus</span></span></div>
+    <div class="row"><span class="k">Alamat IP</span><span class="v" id="d-sta-ip">-</span></div>
+    <div class="row"><span class="k">Sinyal</span><span class="v" id="d-sta-rssi">-</span></div>
+    <div class="row"><span class="k">Nama WiFi extender</span><span class="v" id="d-ap-ssid">-</span></div>
+    <div class="row"><span class="k">Perangkat tersambung</span><span class="v" id="d-ap-clients">0</span></div>
+    <button class="link-btn" id="btn-show-edit">⚙️ Ubah pengaturan WiFi</button>
+    <button class="link-btn" id="btn-show-reset" style="color:var(--red)">↺ Reset ke pengaturan awal</button>
+  </div>
+
+  <!-- ===== SETUP / EDIT FORM ===== -->
+  <div id="form-card" class="card hidden">
+    <h2 id="form-title">🛠️ Pengaturan Awal</h2>
+    <p class="hint" id="form-desc">Hubungkan extender ini ke WiFi rumah kamu, lalu beri nama WiFi baru yang akan dipancarkan ulang.</p>
+
+    <label>WiFi rumah (yang mau diperkuat sinyalnya)</label>
+    <input type="text" id="f-sta-ssid" placeholder="Nama WiFi rumah" autocomplete="off">
+    <button type="button" class="link-btn" id="btn-scan">🔍 Cari WiFi terdekat</button>
+    <div id="net-list" class="net-list hidden"></div>
+
+    <label>Password WiFi rumah</label>
+    <div class="pw-wrap">
+      <input type="password" id="f-sta-pass" placeholder="Password WiFi rumah" autocomplete="off">
+      <button type="button" data-for="f-sta-pass">Lihat</button>
+    </div>
+    <p class="hint" id="sta-pass-hint"></p>
+
+    <label>Nama WiFi extender (baru)</label>
+    <input type="text" id="f-ap-ssid" placeholder="ESP32-Extender" autocomplete="off">
+
+    <label>Password WiFi extender</label>
+    <div class="pw-wrap">
+      <input type="password" id="f-ap-pass" placeholder="Kosongkan = tanpa password" autocomplete="off">
+      <button type="button" data-for="f-ap-pass">Lihat</button>
+    </div>
+    <p class="hint">Minimal 8 karakter, atau kosongkan agar terbuka.</p>
+
+    <div id="form-msg" class="msg"></div>
+
+    <button class="btn btn-primary" id="btn-save">Simpan &amp; Restart</button>
+    <button class="btn btn-secondary hidden" id="btn-cancel-edit">Batal</button>
+  </div>
+
+  <!-- ===== RESET CONFIRM ===== -->
+  <div id="reset-card" class="card hidden">
+    <h2>↺ Reset Pengaturan</h2>
+    <p class="hint">Perangkat akan lupa semua WiFi yang tersimpan dan kembali ke mode pengaturan awal. Kamu perlu menyambungkan HP ke jaringan setup lagi.</p>
+    <button class="btn btn-danger" id="btn-confirm-reset">Ya, reset sekarang</button>
+    <button class="btn btn-secondary" id="btn-cancel-reset">Batal</button>
+  </div>
+
+  <div id="restart-card" class="card hidden">
+    <h2><span class="spinner"></span>Menyimpan &amp; me-restart...</h2>
+    <p class="hint" id="restart-msg">Tunggu sekitar 10-15 detik, lalu sambungkan HP kamu ke WiFi extender yang baru.</p>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lastStatus = null;
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+function showOnly(ids){
+  ['loading','dashboard','form-card','reset-card','restart-card'].forEach(hide);
+  ids.forEach(show);
+}
+
+function rssiLabel(rssi){
+  if (rssi === undefined || rssi === null || rssi === 0) return '-';
+  let bars = rssi > -55 ? 'Sangat kuat' : rssi > -67 ? 'Kuat' : rssi > -75 ? 'Sedang' : 'Lemah';
+  return bars + ' (' + rssi + ' dBm)';
+}
+
+async function loadStatus(){
+  try{
+    const res = await fetch('/status', {cache:'no-store'});
+    const data = await res.json();
+    lastStatus = data;
+    render(data);
+  }catch(e){
+    // Device likely just booted into setup mode with nothing to show yet
+    lastStatus = {configured:false, default_ap_name:'ESP32-Extender'};
+    render(lastStatus);
+  }
+}
+
+function render(data){
+  if (data.configured){
+    showOnly(['dashboard']);
+    $('d-sta-ssid').textContent = data.sta_ssid || '-';
+    $('d-sta-ip').textContent = data.sta_connected ? data.sta_ip : '-';
+    $('d-sta-rssi').textContent = data.sta_connected ? rssiLabel(data.sta_rssi) : '-';
+    $('d-ap-ssid').textContent = data.ap_ssid || '-';
+    $('d-ap-clients').textContent = data.ap_clients ?? 0;
+    const badge = $('d-sta-badge');
+    if (data.sta_connected){
+      badge.className = 'badge ok';
+      badge.innerHTML = '<span class="dot"></span>Tersambung';
+    } else {
+      badge.className = 'badge bad';
+      badge.innerHTML = '<span class="dot"></span>Terputus, mencoba lagi...';
+    }
+  } else {
+    fillForm(data, true);
+    showOnly(['form-card']);
+    $('form-title').textContent = '🛠️ Pengaturan Awal';
+    $('form-desc').textContent = 'Hubungkan extender ini ke WiFi rumah kamu, lalu beri nama WiFi baru yang akan dipancarkan ulang.';
+    hide('btn-cancel-edit');
+  }
+}
+
+function fillForm(data, isFirstSetup){
+  $('f-sta-ssid').value = data.sta_ssid || '';
+  $('f-sta-pass').value = '';
+  $('f-ap-ssid').value = data.ap_ssid || data.default_ap_name || 'ESP32-Extender';
+  $('f-ap-pass').value = '';
+  $('sta-pass-hint').textContent = isFirstSetup
+    ? ''
+    : 'Kosongkan untuk memakai password yang sudah tersimpan.';
+  $('form-msg').className = 'msg';
+}
+
+$('btn-show-edit').onclick = () => {
+  fillForm(lastStatus, false);
+  $('form-title').textContent = '⚙️ Ubah Pengaturan WiFi';
+  $('form-desc').textContent = 'Ubah WiFi rumah atau nama/password WiFi extender.';
+  show('btn-cancel-edit');
+  showOnly(['form-card']);
+};
+$('btn-cancel-edit').onclick = () => { showOnly(['dashboard']); };
+$('btn-show-reset').onclick = () => { showOnly(['reset-card']); };
+$('btn-cancel-reset').onclick = () => { showOnly(['dashboard']); };
+
+document.querySelectorAll('.pw-wrap button').forEach(btn => {
+  btn.onclick = () => {
+    const inp = $(btn.dataset.for);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Sembunyikan' : 'Lihat';
+  };
+});
+
+$('btn-scan').onclick = async () => {
+  const list = $('net-list');
+  list.innerHTML = '<div class="net-item">Memindai...</div>';
+  list.classList.remove('hidden');
+  try{
+    const res = await fetch('/scan', {cache:'no-store'});
+    const nets = await res.json();
+    if (!nets.length){
+      list.innerHTML = '<div class="net-item">Tidak ada WiFi ditemukan</div>';
+      return;
+    }
+    list.innerHTML = '';
+    nets.sort((a,b) => b.rssi - a.rssi).forEach(n => {
+      const item = document.createElement('div');
+      item.className = 'net-item';
+      item.innerHTML = '<span>' + (n.secure ? '🔒 ' : '') + escapeHtml(n.ssid) + '</span><span class="sig">' + n.rssi + ' dBm</span>';
+      item.onclick = () => {
+        $('f-sta-ssid').value = n.ssid;
+        list.classList.add('hidden');
+      };
+      list.appendChild(item);
+    });
+  }catch(e){
+    list.innerHTML = '<div class="net-item">Gagal memindai WiFi</div>';
+  }
+};
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function setMsg(text, kind){
+  const el = $('form-msg');
+  el.textContent = text;
+  el.className = 'msg show ' + kind;
+}
+
+$('btn-save').onclick = async () => {
+  const sta_ssid = $('f-sta-ssid').value.trim();
+  const sta_pass = $('f-sta-pass').value;
+  const ap_ssid = $('f-ap-ssid').value.trim();
+  const ap_pass = $('f-ap-pass').value;
+
+  if (!sta_ssid){
+    setMsg('Nama WiFi rumah wajib diisi.', 'error');
+    return;
+  }
+  if (ap_pass && ap_pass.length < 8){
+    setMsg('Password WiFi extender minimal 8 karakter (atau kosongkan).', 'error');
+    return;
+  }
+  if (sta_pass && sta_pass.length < 8){
+    setMsg('Password WiFi rumah minimal 8 karakter (atau kosongkan jika open).', 'error');
+    return;
+  }
+
+  $('btn-save').disabled = true;
+  setMsg('Menyimpan...', 'info');
+  try{
+    const res = await fetch('/save', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({sta_ssid, sta_pass, ap_ssid, ap_pass})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok){
+      setMsg(data.message || 'Gagal menyimpan pengaturan.', 'error');
+      $('btn-save').disabled = false;
+      return;
+    }
+    $('restart-msg').textContent = 'Tunggu sekitar 10-15 detik, lalu sambungkan HP kamu ke WiFi "' + (ap_ssid || 'extender') + '".';
+    showOnly(['restart-card']);
+  }catch(e){
+    setMsg('Tidak bisa menghubungi perangkat.', 'error');
+    $('btn-save').disabled = false;
+  }
+};
+
+$('btn-confirm-reset').onclick = async () => {
+  $('btn-confirm-reset').disabled = true;
+  try{
+    await fetch('/reset', {method:'POST'});
+  }catch(e){}
+  $('restart-msg').textContent = 'Perangkat kembali ke mode pengaturan awal. Sambungkan HP ke WiFi "ESP32-Extender-Setup-XXXX" lagi.';
+  showOnly(['restart-card']);
+};
+
+loadStatus();
+</script>
+</body>
+</html>

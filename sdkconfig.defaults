@@ -1,0 +1,17 @@
+# Default config for WiFi Extender on ESP32-C6
+# Generated for use with `idf.py set-target esp32c6`
+
+# --- Enable NAT/IP routing (required to act as a WiFi extender/router) ---
+CONFIG_LWIP_IP_FORWARD=y
+CONFIG_LWIP_IPV4_NAPT=y
+CONFIG_LWIP_L2_TO_L3_COPY=y
+
+# --- WiFi power save off for lower latency as a router (optional but recommended) ---
+CONFIG_ESP_WIFI_STA_DISCONNECTED_PM_ENABLE=n
+
+# --- Give the HTTP server + web UI a bit more stack margin ---
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# --- Main task stack (JSON parsing + web handlers use some stack) ---
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

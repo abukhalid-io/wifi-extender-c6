@@ -1,0 +1,8 @@
+build/
+managed_components/
+dependencies.lock
+sdkconfig.old
+
+# Contains plaintext WiFi credentials seeded into NVS - never commit
+nvs_seed.csv
+nvs_seed.bin
