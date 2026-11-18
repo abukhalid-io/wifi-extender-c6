@@ -210,6 +210,7 @@ esp_err_t wifi_extender_start(const extender_config_t *cfg)
     }
 
     ESP_ERROR_CHECK(esp_wifi_start());
+    esp_wifi_set_ps(WIFI_PS_NONE); /* hemat daya WiFi menyebabkan jeda pada stream video */
     return ESP_OK;
 }
 

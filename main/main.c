@@ -27,12 +27,14 @@
 #include "driver/gpio.h"
 
 #include "dns_server.h"
+#include "mdns.h"
 
 #include "antenna.h"
 #include "nvs_config.h"
 #include "status_led.h"
 #include "wifi_extender.h"
 #include "web_server.h"
+#include "cam_bridge.h"
 
 static const char *TAG = "main";
 
@@ -92,6 +94,12 @@ void app_main(void)
     ESP_LOGI(TAG, "Starting in %s mode", cfg.configured ? "ROUTER" : "SETUP");
 
     ESP_ERROR_CHECK(wifi_extender_start(&cfg));
+    if (mdns_init() == ESP_OK) {
+        mdns_hostname_set("cam");
+        mdns_instance_name_set("Kamera P4");
+        mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
+    }
+    cam_bridge_start();
     web_server_start();
     status_led_start();
 

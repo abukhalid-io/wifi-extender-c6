@@ -6,6 +6,7 @@ idf_component_register(
         "status_led.c"
         "wifi_extender.c"
         "web_server.c"
+        "cam_bridge.c"
     INCLUDE_DIRS "."
     PRIV_REQUIRES
         esp_wifi
@@ -17,5 +18,6 @@ idf_component_register(
         json
         driver
         dns_server
-    EMBED_FILES "index.html"
+        mdns
+    EMBED_FILES "index.html" "web_app.html"
 )

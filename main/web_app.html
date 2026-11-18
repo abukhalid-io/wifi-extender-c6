@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kamera P4">
+<title>Kamera &amp; Jaringan</title>
+<style>
+  :root{
+    --bg:#0b0d12; --surface:#141821; --surface2:#1b202b; --border:#262c39;
+    --text:#eef1f6; --muted:#8892a3; --accent:#2f8fff; --ok:#33d17a; --danger:#ff4d5e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:14px 16px 8px;}
+  header h1{margin:0;font-size:17px}
+  nav{display:flex;gap:0;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:5}
+  nav button{flex:1;padding:12px 4px;background:none;border:none;color:var(--muted);font-size:13px;font-weight:600;border-bottom:3px solid transparent}
+  nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+  .view{display:none;padding:14px 16px 32px}
+  .view.active{display:block}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .videoWrap{background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+  .videoWrap img{width:100%;height:100%;object-fit:contain;display:block}
+  .row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
+  .row .k{color:var(--muted)}
+  .row .v{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+  .badge.ok{background:rgba(51,209,122,.15);color:var(--ok)}
+  .badge.off{background:rgba(255,77,94,.15);color:var(--danger)}
+  .btnrow{display:flex;gap:8px;margin-top:10px}
+  .btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;text-align:center;text-decoration:none}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+  td.ip{font-family:ui-monospace,Menlo,Consolas,monospace}
+  td.mac{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:12px}
+  .empty{color:var(--muted);text-align:center;padding:18px 0;font-size:13px}
+  /* PTZ placeholder */
+  .lbl{display:block;margin:10px 0 4px;font-size:12px;color:var(--muted)}
+  .inp{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px}
+  .net{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px}
+  .ptzNote{background:rgba(255,77,94,.1);border:1px solid rgba(255,77,94,.3);color:#ffb3ba;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px}
+  .dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:8px;justify-content:center;margin:12px 0}
+  .dpad button{border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:20px}
+  .dpad button:disabled{opacity:.45}
+  .ptzExtra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .ptzExtra button{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:13px}
+  .ptzExtra button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<header><h1>Kamera P4 / C6</h1></header>
+<nav>
+  <button data-tab="kamera" class="active">Kamera</button>
+  <button data-tab="jaringan">Jaringan</button>
+  <button data-tab="wifi">WiFi</button>
+</nav>
+
+<section id="v-kamera" class="view active">
+  <div class="videoWrap"><img id="vid" alt="video kamera"></div>
+    <div class="card" style="margin-top:12px">
+    <div class="ptzNote">PTZ belum aktif &mdash; menunggu board RS485 terhubung langsung ke P4. Tombol di bawah ini sudah disiapkan untuk tata letak akhir, belum terhubung ke hardware.</div>
+    <h2>Remote PTZ</h2>
+    <div class="dpad">
+      <span></span><button disabled>&#9650;</button><span></span>
+      <button disabled>&#9664;</button><button disabled>&#9679;</button><button disabled>&#9654;</button>
+      <span></span><button disabled>&#9660;</button><span></span>
+    </div>
+    <div class="ptzExtra">
+      <button disabled>Zoom +</button>
+      <button disabled>Zoom -</button>
+      <button disabled>Fokus Auto</button>
+      <button disabled>Home</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2>Status Video</h2>
+    <div class="row"><span class="k">Frame diterima</span><span class="v" id="camFrames">-</span></div>
+    <div class="row"><span class="k">Frame rusak</span><span class="v" id="camBad">-</span></div>
+    <div class="row"><span class="k">Frame terakhir</span><span class="v" id="camAge">-</span></div>
+    <div class="row"><span class="k">Ukuran</span><span class="v" id="camSize">-</span></div>
+    <div class="btnrow">
+      <a id="snapLink" class="btn" href="#" target="_blank">Ambil snapshot</a>
+      <a id="streamLink" class="btn primary" href="#" target="_blank">Buka stream penuh</a>
+    </div>
+  </div>
+</section>
+
+<section id="v-jaringan" class="view">
+  <div class="card">
+    <h2>Ethernet P4</h2>
+    <div class="row"><span class="k">Status</span><span class="v"><span id="ethBadge" class="badge off">-</span></span></div>
+    <div class="row"><span class="k">Kecepatan</span><span class="v" id="ethSpeed">-</span></div>
+    <div class="row"><span class="k">IP</span><span class="v" id="ethIp">-</span></div>
+    <div class="row"><span class="k">Subnet mask</span><span class="v" id="ethMask">-</span></div>
+    <div class="row"><span class="k">Gateway</span><span class="v" id="ethGw">-</span></div>
+    <div class="row"><span class="k">DNS</span><span class="v" id="ethDns">-</span></div>
+    <div class="row"><span class="k">MAC</span><span class="v" id="ethMac">-</span></div>
+  </div>
+  <div class="card">
+    <h2>Perangkat di jaringan kabel ini</h2>
+    <div class="row"><span class="k">Subnet dipindai</span><span class="v" id="lanSubnet">-</span></div>
+    <div class="row"><span class="k">Ditemukan</span><span class="v" id="lanCount">-</span></div>
+    <div class="row"><span class="k">Pemindaian</span><span class="v" id="lanScanState">-</span></div>
+    <div class="row"><span class="k">Data terakhir</span><span class="v" id="lanAge">-</span></div>
+    <table style="margin-top:8px">
+      <thead><tr><th>IP</th><th>MAC</th></tr></thead>
+      <tbody id="lanRows"></tbody>
+    </table>
+    <div id="lanEmpty" class="empty" style="display:none">Belum ada perangkat ditemukan</div>
+  </div>
+</section>
+
+<section id="v-wifi" class="view">
+  <div class="card">
+    <h2>Status WiFi</h2>
+    <div class="row"><span class="k">Terhubung ke</span><span class="v" id="wSta">-</span></div>
+    <div class="row"><span class="k">Status</span><span class="v"><span id="wBadge" class="badge off">-</span></span></div>
+    <div class="row"><span class="k">IP</span><span class="v" id="wIp">-</span></div>
+    <div class="row"><span class="k">Sinyal</span><span class="v" id="wRssi">-</span></div>
+    <div class="row"><span class="k">Access point</span><span class="v" id="wAp">-</span></div>
+    <div class="row"><span class="k">Perangkat terhubung</span><span class="v" id="wClients">-</span></div>
+  </div>
+  <div class="card">
+    <h2>Sambung ke WiFi lain</h2>
+    <button class="btn" id="wScan" style="width:100%;margin-bottom:8px">Pindai jaringan WiFi</button>
+    <div id="wList"></div>
+    <label class="lbl">Nama WiFi</label>
+    <input id="wStaSsid" class="inp" autocomplete="off">
+    <label class="lbl">Password WiFi (kosongkan = tetap pakai yang tersimpan)</label>
+    <input id="wStaPass" class="inp" type="password" autocomplete="off">
+  </div>
+  <div class="card">
+    <h2>Access point kamera</h2>
+    <label class="lbl">Nama access point</label>
+    <input id="wApSsid" class="inp" autocomplete="off">
+    <label class="lbl">Password (min. 8 karakter, kosongkan = tidak diubah)</label>
+    <input id="wApPass" class="inp" type="password" autocomplete="off">
+  </div>
+  <button class="btn primary" id="wSave" style="width:100%">Simpan &amp; restart</button>
+  <div id="wMsg" class="empty"></div>
+</section>
+
+<script>
+function $(id){return document.getElementById(id)}
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $('v-'+b.dataset.tab).classList.add('active');
+  };
+});
+
+function fmtAge(ms){
+  if(ms==null||ms<0) return 'belum ada data';
+  if(ms<1500) return 'baru saja';
+  if(ms<60000) return Math.round(ms/1000)+' dtk lalu';
+  return Math.round(ms/60000)+' mnt lalu';
+}
+
+async function pollCamStatus(){
+  try{
+    const j = await fetch('/camstatus').then(r=>r.json());
+    $('camFrames').textContent = j.frames;
+    $('camBad').textContent = j.bad;
+    $('camAge').textContent = fmtAge(j.last_ms_ago);
+    $('camSize').textContent = j.last_bytes ? (Math.round(j.last_bytes/102.4)/10)+' KB' : '-';
+  }catch(e){}
+}
+
+async function pollNet(){
+  try{
+    const j = await fetch('/net').then(r=>r.json());
+    const up = j.link === true;
+    $('ethBadge').textContent = up ? 'TERHUBUNG' : 'TIDAK TERHUBUNG';
+    $('ethBadge').className = 'badge ' + (up?'ok':'off');
+    $('ethSpeed').textContent = up ? (j.speed+' Mbps '+j.duplex) : '-';
+    $('ethIp').textContent = up ? j.ip : '-';
+    $('ethMask').textContent = up ? j.mask : '-';
+    $('ethGw').textContent = up ? j.gw : '-';
+    $('ethDns').textContent = up ? j.dns : '-';
+    $('ethMac').textContent = j.mac || '-';
+  }catch(e){}
+}
+
+async function pollLan(){
+  try{
+    const j = await fetch('/lanscan').then(r=>r.json());
+    $('lanSubnet').textContent = j.subnet || '-';
+    $('lanCount').textContent = (j.count!=null?j.count:0);
+    $('lanScanState').textContent = j.scanning ? 'sedang memindai...' : 'otomatis tiap ~75 dtk';
+    $('lanAge').textContent = fmtAge(j.age_ms);
+    const rows = j.hosts || [];
+    const tbody = $('lanRows');
+    tbody.innerHTML = '';
+    rows.forEach(h=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td class="ip">'+h.ip+'</td><td class="mac">'+h.mac+'</td>';
+      tbody.appendChild(tr);
+    });
+    $('lanEmpty').style.display = rows.length ? 'none' : 'block';
+  }catch(e){}
+}
+
+let wInit = false;
+async function pollWifi(){
+  try{
+    const j = await fetch('/status',{cache:'no-store'}).then(r=>r.json());
+    $('wSta').textContent = j.sta_ssid || '-';
+    $('wBadge').textContent = j.sta_connected ? 'TERSAMBUNG' : 'TERPUTUS';
+    $('wBadge').className = 'badge ' + (j.sta_connected?'ok':'off');
+    $('wIp').textContent = j.sta_connected ? j.sta_ip : '-';
+    $('wRssi').textContent = j.sta_connected ? j.sta_rssi+' dBm' : '-';
+    $('wAp').textContent = j.ap_ssid || '-';
+    $('wClients').textContent = j.ap_clients ?? 0;
+    if(!wInit){ $('wStaSsid').value = j.sta_ssid||''; $('wApSsid').value = j.ap_ssid||''; wInit = true; }
+  }catch(e){}
+}
+$('wScan').onclick = async () => {
+  const l = $('wList'); l.innerHTML = '<div class="empty">Memindai...</div>';
+  try{
+    const nets = await fetch('/scan',{cache:'no-store'}).then(r=>r.json());
+    l.innerHTML = '';
+    if(!nets.length){ l.innerHTML = '<div class="empty">Tidak ada WiFi ditemukan</div>'; return; }
+    nets.sort((a,b)=>b.rssi-a.rssi).forEach(n=>{
+      const d = document.createElement('div'); d.className = 'net';
+      const a = document.createElement('span'); a.textContent = (n.secure?'\u{1F512} ':'') + n.ssid;
+      const b = document.createElement('span'); b.textContent = n.rssi+' dBm'; b.style.color='var(--muted)';
+      d.append(a,b);
+      d.onclick = () => { $('wStaSsid').value = n.ssid; l.innerHTML = ''; $('wStaPass').focus(); };
+      l.appendChild(d);
+    });
+  }catch(e){ l.innerHTML = '<div class="empty">Gagal memindai</div>'; }
+};
+$('wSave').onclick = async () => {
+  const sta_ssid = $('wStaSsid').value.trim(), sta_pass = $('wStaPass').value;
+  const ap_ssid = $('wApSsid').value.trim(), ap_pass = $('wApPass').value;
+  const m = $('wMsg');
+  if(!sta_ssid){ m.textContent = 'Nama WiFi wajib diisi.'; return; }
+  if((sta_pass && sta_pass.length<8) || (ap_pass && ap_pass.length<8)){ m.textContent = 'Password minimal 8 karakter.'; return; }
+  if(!confirm('Simpan dan restart perangkat? Koneksi akan terputus 10-15 detik.')) return;
+  $('wSave').disabled = true; m.textContent = 'Menyimpan...';
+  try{
+    const r = await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sta_ssid,sta_pass,ap_ssid,ap_pass})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ m.textContent = j.message || 'Gagal menyimpan.'; $('wSave').disabled = false; return; }
+    m.textContent = 'Tersimpan. Perangkat restart; sambungkan ulang ke WiFi "'+(ap_ssid||$('wAp').textContent)+'" lalu muat ulang halaman ini (192.168.4.1/cam).';
+  }catch(e){ m.textContent = 'Tidak bisa menghubungi perangkat.'; $('wSave').disabled = false; }
+};
+pollWifi(); setInterval(pollWifi, 4000);
+
+// Video & snapshot lewat server KEDUA (port 8081) -- lihat catatan di cam_bridge.c:
+// server utama (port 80) dipakai APK dan harus tetap cepat untuk /net /camstatus /lanscan,
+// jadi stream video yang long-lived dipisah ke sini supaya tidak saling memblokir.
+const STREAM_BASE = location.protocol + '//' + location.hostname + ':8081';
+$('snapLink').href = STREAM_BASE + '/snapshot.jpg';
+$('streamLink').href = STREAM_BASE + '/stream';
+function loadVideo(){ $('vid').src = STREAM_BASE + '/stream?' + Date.now(); }
+$('vid').onerror = () => { setTimeout(loadVideo, 1500); };
+loadVideo();
+
+pollCamStatus(); pollNet(); pollLan();
+setInterval(pollCamStatus, 2000);
+setInterval(pollNet, 3000);
+setInterval(pollLan, 5000);
+</script>
+</body>
+</html>

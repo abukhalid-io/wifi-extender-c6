@@ -2,6 +2,7 @@
 #include <stdlib.h>
 
 #include "web_server.h"
+#include "cam_bridge.h"
 #include "wifi_extender.h"
 #include "nvs_config.h"
 
@@ -30,7 +31,18 @@ static void schedule_restart(void)
 }
 
 /* ---------- GET / ---------- */
+
+static esp_err_t setup_get_handler(httpd_req_t *req);
+
 static esp_err_t root_get_handler(httpd_req_t *req)
+{
+    extender_config_t c;
+    extender_config_load(&c);
+    if (c.configured) return cam_bridge_page(req);
+    return setup_get_handler(req);
+}
+
+static esp_err_t setup_get_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "text/html");
     httpd_resp_send(req, index_html_start, index_html_end - index_html_start);
@@ -245,8 +257,9 @@ httpd_handle_t web_server_start(void)
 
     httpd_handle_t server = NULL;
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.max_open_sockets = 7; /* LWIP_MAX_SOCKETS budget minus sockets httpd reserves internally */
+    config.max_open_sockets = 12; /* beberapa penonton MJPEG sekaligus; LWIP_MAX_SOCKETS dinaikkan juga (sdkconfig.defaults) */
     config.lru_purge_enable = true;
+    config.max_uri_handlers = 16;
     config.stack_size = 8192;
 
     if (httpd_start(&server, &config) != ESP_OK) {
@@ -260,11 +273,14 @@ httpd_handle_t web_server_start(void)
     static const httpd_uri_t save_uri     = { .uri = "/save",   .method = HTTP_POST, .handler = save_post_handler };
     static const httpd_uri_t reset_uri    = { .uri = "/reset",  .method = HTTP_POST, .handler = reset_post_handler };
 
+    static const httpd_uri_t setup_uri    = { .uri = "/setup",  .method = HTTP_GET,  .handler = setup_get_handler };
     httpd_register_uri_handler(server, &root_uri);
+    httpd_register_uri_handler(server, &setup_uri);
     httpd_register_uri_handler(server, &status_uri);
     httpd_register_uri_handler(server, &scan_uri);
     httpd_register_uri_handler(server, &save_uri);
     httpd_register_uri_handler(server, &reset_uri);
+    cam_bridge_register(server);
     httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, http_404_handler);
 
     ESP_LOGI(TAG, "Web UI ready on port %d", config.server_port);
